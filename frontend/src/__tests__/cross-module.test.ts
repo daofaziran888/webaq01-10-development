@@ -79,14 +79,14 @@ describe('water 水质超标 → alert 报警', () => {
 
   it('isWaterExceeding 正确判断超标', async () => {
     const { isWaterExceeding } = await import('@/domain/water')
-    const exceeded = isWaterExceeding({ 溶解氧值: '3.0', 浊度读数: '5.0' } as EntryRow)
+    const exceeded = isWaterExceeding({ 溶解氧值: '3.0', 浊度读数: '5.0' } as unknown as EntryRow)
     expect(exceeded.overall).toBe(true)
     expect(exceeded.dissolved).toBe(true)
   })
 
   it('isWaterExceeding 正常值不超标', async () => {
     const { isWaterExceeding } = await import('@/domain/water')
-    const ok = isWaterExceeding({ 溶解氧值: '8.0', 浊度读数: '5.0' } as EntryRow)
+    const ok = isWaterExceeding({ 溶解氧值: '8.0', 浊度读数: '5.0' } as unknown as EntryRow)
     expect(ok.overall).toBe(false)
   })
 
@@ -146,13 +146,13 @@ describe('noise/air 监测 → alert 报警', () => {
 
   it('noise isNoiseExceeding 检测超标', async () => {
     const { isNoiseExceeding } = await import('@/domain/noise')
-    expect(isNoiseExceeding({ 分贝读数: '85' } as EntryRow)).toBe(true)
-    expect(isNoiseExceeding({ 分贝读数: '50' } as EntryRow)).toBe(false)
+    expect(isNoiseExceeding({ 分贝读数: '85' } as unknown as EntryRow)).toBe(true)
+    expect(isNoiseExceeding({ 分贝读数: '50' } as unknown as EntryRow)).toBe(false)
   })
 
   it('air isAirExceeding 检测超标', async () => {
     const { isAirExceeding } = await import('@/domain/air')
-    const result = isAirExceeding({ 二氧化硫: '0.8', 氮氧化物: '0.1' } as EntryRow)
+    const result = isAirExceeding({ 二氧化硫: '0.8', 氮氧化物: '0.1' } as unknown as EntryRow)
     expect(result.overall).toBe(true)
     expect(result.so2).toBe(true)
     expect(result.nox).toBe(false)
@@ -213,13 +213,13 @@ describe('flow 流量测定 → water/sediment 关联', () => {
 
   it('calculateFlowRate 正确计算流量', async () => {
     const { calculateFlowRate } = await import('@/domain/flow')
-    const rate = calculateFlowRate({ 流速读数: '2.5', 过流面积: '10.0' } as EntryRow)
+    const rate = calculateFlowRate({ 流速读数: '2.5', 过流面积: '10.0' } as unknown as EntryRow)
     expect(rate).toBe(25.0)
   })
 
   it('calculateFlowRate 非数值返回 null', async () => {
     const { calculateFlowRate } = await import('@/domain/flow')
-    expect(calculateFlowRate({ 流速读数: 'abc', 过流面积: '10.0' } as EntryRow)).toBeNull()
+    expect(calculateFlowRate({ 流速读数: 'abc', 过流面积: '10.0' } as unknown as EntryRow)).toBeNull()
   })
 
   it('sectionMonitoringSnapshot 返回完整数据', async () => {
@@ -474,7 +474,7 @@ describe('device 设备 → calibration + handover', () => {
   it('isMaintenanceOverdue 检测过期设备', async () => {
     const { isMaintenanceOverdue } = await import('@/domain/device')
     const pastDate = '2020-01-01'
-    expect(isMaintenanceOverdue({ 下次维护: pastDate } as EntryRow)).toBe(true)
+    expect(isMaintenanceOverdue({ 下次维护: pastDate } as unknown as EntryRow)).toBe(true)
   })
 
   it('getCalibrationsForDevice 可以查到关联核查', async () => {
@@ -717,8 +717,8 @@ describe('sediment 底泥 → flow/soil', () => {
 
   it('isSedimentThicknessHigh 检测异常泥层', async () => {
     const { isSedimentThicknessHigh } = await import('@/domain/sediment')
-    expect(isSedimentThicknessHigh({ 泥层厚度: '80' } as EntryRow)).toBe(true)
-    expect(isSedimentThicknessHigh({ 泥层厚度: '20' } as EntryRow)).toBe(false)
+    expect(isSedimentThicknessHigh({ 泥层厚度: '80' } as unknown as EntryRow)).toBe(true)
+    expect(isSedimentThicknessHigh({ 泥层厚度: '20' } as unknown as EntryRow)).toBe(false)
   })
 
   it('getFlowForSedimentSection 可以查到关联', async () => {
@@ -743,8 +743,8 @@ describe('soil 土壤检测 → sediment/lab', () => {
 
   it('isSoilHeavyMetalExceeding 检测重金属超标', async () => {
     const { isSoilHeavyMetalExceeding } = await import('@/domain/soil')
-    expect(isSoilHeavyMetalExceeding({ 重金属: '150' } as EntryRow)).toBe(true)
-    expect(isSoilHeavyMetalExceeding({ 重金属: '50' } as EntryRow)).toBe(false)
+    expect(isSoilHeavyMetalExceeding({ 重金属: '150' } as unknown as EntryRow)).toBe(true)
+    expect(isSoilHeavyMetalExceeding({ 重金属: '50' } as unknown as EntryRow)).toBe(false)
   })
 
   it('getSoilBySedimentSection 可以查到关联', async () => {
@@ -867,5 +867,100 @@ describe('集成测试：跨模块完整数据流', () => {
     audit['审核结论'] = '不通过-数据异常'
     const { revertCount } = rejectAuditAndRevert(audit)
     expect(revertCount).toBeGreaterThanOrEqual(0)
+  })
+})
+// ============================================================
+// 18. 整轮巡测批次与接班领取
+// ============================================================
+describe('water 整轮巡测批次 → alert/handover', () => {
+  beforeAll(() => resetAllData())
+
+  function seedRound() {
+    saveRows('water', [
+      { id: 41, status: '草稿', pending: true, abnormal: false, 采样点位: '北溪-A', 溶解氧值: '3.2', 浊度读数: '6.4', 登记编号: 'WATE-0041', 负责人: '北溪巡测组', 生效版本: 'v1', 附注: '' },
+      { id: 42, status: '草稿', pending: true, abnormal: false, 采样点位: '北溪-B', 溶解氧值: '6.1', 浊度读数: '4.2', 登记编号: 'WATE-0042', 负责人: '北溪巡测组', 生效版本: 'v1', 附注: '' },
+    ])
+    saveRows('alert', [])
+    window.localStorage.removeItem('enviro-monitor-desk:rounds')
+    window.localStorage.removeItem('enviro-monitor-desk:claims')
+  }
+
+  it('整批提交返回采样单号、未办原因与报警编号', async () => {
+    seedRound()
+    const { submitWaterRound } = await import('@/domain/water')
+    const result = submitWaterRound('R-1', [41, 42])
+    expect(result.receipts).toHaveLength(2)
+    expect(result.complete).toBe(true)
+    const a = result.receipts.find((item) => item.point === '北溪-A')!
+    expect(a.accepted).toBe(true)
+    expect(a.sampleNo).toBeTruthy()
+    expect(a.alertNo).toMatch(/ALRT-/)
+    const b = result.receipts.find((item) => item.point === '北溪-B')!
+    expect(b.accepted).toBe(true)
+    expect(b.reason).toContain('已受理')
+  })
+
+  it('另一页先撤回的采样单未受理，保持已撤回且不生成报警', async () => {
+    seedRound()
+    const { submitWaterRound } = await import('@/domain/water')
+    const before = allRows()['alert'].length
+    saveRows('water', allRows()['water'].map((row) => Number(row.id) === 42 ? { ...row, status: '已撤回', pending: false, abnormal: true } : row))
+    const result = submitWaterRound('R-2', [41, 42])
+    const b = result.receipts.find((item) => item.point === '北溪-B')!
+    expect(b.accepted).toBe(false)
+    expect(b.reason).toContain('撤回')
+    expect(result.complete).toBe(false)
+    expect(allRows()['water'].find((row) => row.id === 42)!.status).toBe('已撤回')
+    expect(allRows()['alert'].length).toBe(before + 1) // 只有北溪-A 的低氧报警
+  })
+
+  it('同一批次重复提交只受理第一次并按原号取回回执', async () => {
+    seedRound()
+    const { submitWaterRound, receiptForAlertNo } = await import('@/domain/water')
+    const first = submitWaterRound('R-3', [41, 42])
+    const alertCount = allRows()['alert'].length
+    const alertNo = first.receipts.find((item) => item.alertNo)!.alertNo
+    // 用另一条同点位草稿重复提交
+    saveRows('water', [...allRows()['water'], { id: 43, status: '草稿', pending: true, abnormal: false, 采样点位: '北溪-A', 溶解氧值: '2.9', 浊度读数: '5', 登记编号: 'WATE-0043', 负责人: '北溪巡测组', 生效版本: 'v1', 附注: '' }])
+    const second = submitWaterRound('R-3', [43])
+    expect(second.receipts[0].accepted).toBe(true)
+    expect(second.receipts[0].sampleNo).toBe(first.receipts.find((item) => item.point === '北溪-A')!.sampleNo)
+    expect(second.receipts[0].alertNo).toBe(alertNo)
+    expect(allRows()['alert'].length).toBe(alertCount)
+    expect(allRows()['water'].find((row) => row.id === 43)!.status).toBe('草稿')
+    expect(receiptForAlertNo(alertNo)!.point).toBe('北溪-A')
+  })
+
+  it('未齐备的批次可以补录有效采样后重开并修齐', async () => {
+    seedRound()
+    const { submitWaterRound, handoverRoundCatchUp } = await import('@/domain/water').then(async (water) => ({
+      submitWaterRound: water.submitWaterRound,
+      handoverRoundCatchUp: (await import('@/domain/handover')).handoverRoundCatchUp,
+    }))
+    saveRows('water', allRows()['water'].map((row) => Number(row.id) === 42 ? { ...row, status: '已撤回', pending: false, abnormal: true } : row))
+    const partial = submitWaterRound('R-4', [41, 42])
+    expect(partial.complete).toBe(false)
+    expect(handoverRoundCatchUp().pendingRounds.map((item) => item.point)).toContain('北溪-B')
+    saveRows('water', [...allRows()['water'], { id: 44, status: '草稿', pending: true, abnormal: false, 采样点位: '北溪-B', 溶解氧值: '6.2', 浊度读数: '4.5', 登记编号: 'WATE-0044', 负责人: '北溪巡测组', 生效版本: 'v1', 附注: '' }])
+    const fixed = submitWaterRound('R-4', [44])
+    expect(fixed.complete).toBe(true)
+    expect(handoverRoundCatchUp().pendingRounds).toHaveLength(0)
+  })
+
+  it('接班只领取待补巡测和已受理的低氧报警，未受理记录不产生报警', async () => {
+    seedRound()
+    const { submitWaterRound } = await import('@/domain/water')
+    const { claimCatchUp, handoverRoundCatchUp, listCatchUpClaims } = await import('@/domain/handover')
+    saveRows('water', allRows()['water'].map((row) => Number(row.id) === 42 ? { ...row, status: '已撤回', pending: false, abnormal: true } : row))
+    submitWaterRound('R-5', [41, 42])
+    const catchUp = handoverRoundCatchUp()
+    expect(catchUp.pendingRounds.map((item) => item.point)).toContain('北溪-B')
+    const alertNo = catchUp.acceptedAlerts[0]['登记编号'] as string
+    expect(claimCatchUp('round', 'R-5/北溪-B', '接班员').ok).toBe(true)
+    expect(claimCatchUp('alert', alertNo, '接班员').ok).toBe(true)
+    // 未受理的点位没有报警编号，不能凭空领取
+    expect(claimCatchUp('alert', 'ALRT-9999', '接班员').ok).toBe(false)
+    expect(listCatchUpClaims()).toHaveLength(2)
+    expect(allRows()['alert'].filter((row) => String(row['登记编号']) === alertNo)).toHaveLength(1)
   })
 })

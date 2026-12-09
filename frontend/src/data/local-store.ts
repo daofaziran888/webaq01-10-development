@@ -54,6 +54,34 @@ export function resetRows(key: string): EntryRow[] {
   return rows
 }
 
+// 另一个页面（标签页）可能刚刚改过数据：动作前重新读一次磁盘，避免拿旧缓存去覆盖它。
+export function refreshRows(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return
+  const raw = window.localStorage.getItem(STORAGE_KEY)
+  if (!raw) return
+  try {
+    cache = { ...clone(SEED_ROWS), ...(JSON.parse(raw) as Record<string, EntryRow[]>) }
+  } catch {
+    // 读到坏数据时保持当前缓存，等下一次保存再修正。
+  }
+}
+
+export function readJson<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined' || !window.localStorage) return fallback
+  const raw = window.localStorage.getItem(key)
+  if (!raw) return fallback
+  try {
+    return JSON.parse(raw) as T
+  } catch {
+    return fallback
+  }
+}
+
+export function writeJson(key: string, value: unknown): void {
+  if (typeof window === 'undefined' || !window.localStorage) return
+  window.localStorage.setItem(key, JSON.stringify(value))
+}
+
 export function storageKey(): string {
   return STORAGE_KEY
 }

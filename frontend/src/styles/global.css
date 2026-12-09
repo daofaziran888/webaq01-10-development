@@ -253,3 +253,14 @@ h2 {
 }
 .status-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 10px; font-size: 12px; color: var(--muted); }
 .legend-item { background: #eef2f7; border-radius: 999px; padding: 2px 10px; }
+/* 整轮巡测与接班领取 */
+.round-panel { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 0 0 14px; }
+.round-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-bottom: 8px; }
+.round-field span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.round-field input { font: inherit; border: 1px solid #9eafa4; border-radius: 6px; padding: 7px 8px; min-width: 13em; }
+.round-count { font-size: 13px; color: var(--muted); padding-bottom: 8px; }
+.round-table td, .round-table th { font-size: 13px; }
+.round-note, .round-empty, .cross-empty { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.catchup-title { font-size: 14px; margin: 12px 0 6px; }
+.pick-col { width: 2.5em; text-align: center; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
